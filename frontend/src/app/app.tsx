@@ -7,6 +7,10 @@ import { MonacoBinding } from "y-monaco";
 
 type MonacoEditorInstance = Parameters<OnMount>[0];
 
+interface AwarenessUser {
+    username: string;
+}
+
 function getUsernameFromUrl(): string {
     const params = new URLSearchParams(window.location.search);
     return params.get("username")?.trim() ?? "";
@@ -15,6 +19,7 @@ function getUsernameFromUrl(): string {
 function App() {
     const [username, setUsername] = useState<string>(() => getUsernameFromUrl());
     const [inputName, setInputName] = useState("");
+    const [users, setUsers] = useState<AwarenessUser[]>([]);
     const editorRef = useRef<MonacoEditorInstance | null>(null);
     const [editor, setEditor] = useState<MonacoEditorInstance | null>(null);
     const ydoc = useMemo(() => new Y.Doc(), []);
@@ -52,9 +57,20 @@ function App() {
             "http://localhost:4000",
             "default-room",
             ydoc,
-            {},
+            { autoConnect: true },
         );
-        provider.awareness.setLocalStateField("user", { name: username });
+        provider.awareness.setLocalStateField("user", { username });
+
+        const updateUsers = () => {
+            const states = Array.from(provider.awareness.getStates().values());
+            const activeUsers = states
+                .map((state) => state.user as AwarenessUser | undefined)
+                .filter((user): user is AwarenessUser => Boolean(user?.username));
+            setUsers(activeUsers);
+        };
+
+        provider.awareness.on("change", updateUsers);
+        updateUsers();
 
         const ytext = ydoc.getText("monaco");
         const binding = new MonacoBinding(
@@ -65,6 +81,7 @@ function App() {
         );
 
         return () => {
+            provider.awareness.off("change", updateUsers);
             binding.destroy();
             provider.destroy();
         };
@@ -104,8 +121,26 @@ function App() {
                 <div className="border-b border-slate-800/80 px-5 py-3.5 text-xs font-semibold tracking-wider text-indigo-400 uppercase">
                     Users Sidebar
                 </div>
-                <div className="flex-1 p-5 text-sm text-slate-400">
-                    Connected users will appear here
+                <div className="flex-1 overflow-y-auto p-4 text-sm text-slate-300">
+                    {users.length === 0 ? (
+                        <p className="text-slate-400">
+                            Connected users will appear here
+                        </p>
+                    ) : (
+                        <ul className="flex flex-col gap-2">
+                            {users.map((user, index) => (
+                                <li
+                                    key={`${user.username}-${index}`}
+                                    className="flex items-center gap-2.5 rounded-lg border border-slate-800/80 bg-[#0d1424] px-3 py-2"
+                                >
+                                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                                    <span className="truncate font-medium text-slate-200">
+                                        {user.username}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
             </aside>
 
