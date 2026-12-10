@@ -18,7 +18,7 @@ const io = new Server(httpServer,
     }
 )
 
-
+app.use(express.static("public"))
 const ySocketIO = new YSocketIO(io);
 ySocketIO.initialize();
 
@@ -28,7 +28,8 @@ app.get("/", (req: Request, res: Response) => {
         success: true,
     })
 
-})
+});
+
 
 app.get('/Error', (req: Request, res: Response) => {
     throw new ApiError(500, "Error while fetching the data");

@@ -54,7 +54,7 @@ function App() {
         if (!model) return;
 
         const provider = new SocketIOProvider(
-            "http://localhost:4000",
+            "/",
             "default-room",
             ydoc,
             { autoConnect: true },
